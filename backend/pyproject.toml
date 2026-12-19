@@ -3,12 +3,10 @@ name = "backend"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-    "boto3>=1.44.23",
     "fastapi>=0.168.0",
-    "mangum>=0.22.0",
+    "google-cloud-storage>=3,<4",
     "openai>=3.68.0",
     "pypdf>=7.3.1",
     "python-dotenv>=1.2.4",
-    "python-multipart>=0.0.34",
     "uvicorn>=0.56.0",
 ]

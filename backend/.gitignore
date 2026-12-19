@@ -38,6 +38,3 @@ coverage/
 # Operating system files
 .DS_Store
 Thumbs.db
-
-lambda-package/
-lambda-deployment.zip

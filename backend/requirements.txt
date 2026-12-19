@@ -2,7 +2,5 @@ fastapi
 uvicorn
 openai
 python-dotenv
-python-multipart
-boto3
 pypdf
-mangum
+google-cloud-storage>=3,<4

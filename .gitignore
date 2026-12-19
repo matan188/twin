@@ -54,12 +54,7 @@ Thumbs.db
 *service-account*.json
 *credentials*.json
 application_default_credentials.json
-.aws/
 .gcloud/
-
-# Deployment artifacts
-lambda-package/
-lambda-deployment.zip
 
 # Local IDE settings
 .vscode/
