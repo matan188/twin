@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+openai
+python-dotenv
+pypdf
+google-cloud-storage>=3,<4

@@ -1,0 +1,68 @@
+# Local environment files
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+# Local secrets
+/secrets/
+*.secret
+*.secrets
+*.keystore
+*.jks
+
+# Cloud credentials
+*service_account*.json
+*serviceAccount*.json
+client_secret*.json
+.gcp/
+.config/gcloud/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+
+# Local logs
+*.log
+
+# IDE
+.idea/
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Conversation history
+/memory/
+
+# Personal information
+/backend/data/linkedin.pdf
+/backend/data/facts.json
+/backend/data/summary.txt
+
+# Cloud credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*credentials*.json
+application_default_credentials.json
+.aws/
+.gcloud/
+
+# Deployment artifacts
+lambda-package/
+lambda-deployment.zip
+
+# Local IDE settings
+.vscode/
+
+# Separate repository
+/plan/
