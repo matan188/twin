@@ -1,6 +1,8 @@
 import json
 import logging
 import os
+import sys
+import traceback
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -13,7 +15,31 @@ from pydantic import BaseModel, Field
 
 from context import prompt
 
-logger = logging.getLogger(f"uvicorn.error.{__name__}")
+
+class AppLogFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        entry = {
+            **getattr(record, "event_fields", {}),
+            "component": "twin_app",
+            "severity": record.levelname,
+            "message": record.getMessage(),
+        }
+        if record.exc_info:
+            # Keep stack locations without logging exception text or source lines.
+            entry["stack"] = [
+                f"{os.path.basename(frame.filename)}:{frame.lineno} in {frame.name}"
+                for frame in traceback.extract_tb(record.exc_info[2])
+            ]
+        return json.dumps(entry)
+
+
+logger = logging.getLogger("twin.app")
+logger.setLevel(logging.INFO)
+logger.propagate = False
+if not logger.handlers:
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(AppLogFormatter())
+    logger.addHandler(handler)
 
 # Load environment variables
 load_dotenv()
@@ -21,7 +47,10 @@ load_dotenv()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Server GCP started")
+    logger.info(
+        "Server GCP started",
+        extra={"event_fields": {"event": "server_started"}},
+    )
     yield
 
 
@@ -169,7 +198,12 @@ async def chat(request: ChatRequest):
             model="gpt-6-luna",
             messages=messages,
         )
-        logger.info("OpenAI returned model=%s", response.model)
+        logger.info(
+            "OpenAI returned a response",
+            extra={
+                "event_fields": {"event": "openai_response", "model": response.model},
+            },
+        )
 
         stage = "process_openai_response"
         assistant_response = response.choices[0].message.content
@@ -196,14 +230,24 @@ async def chat(request: ChatRequest):
     except HTTPException:
         raise
     except Exception as exc:
+        upstream_status = getattr(exc, "status_code", None)
+        upstream_code = getattr(exc, "code", None)
+        if not isinstance(upstream_status, int):
+            upstream_status = None
+        if not isinstance(upstream_code, (str, int)):
+            upstream_code = None
         logger.exception(
-            "Chat request failed stage=%s storage=%s error_type=%s "
-            "upstream_status=%s upstream_code=%s",
-            stage,
-            storage_name,
-            type(exc).__name__,
-            getattr(exc, "status_code", None),
-            getattr(exc, "code", None),
+            "Chat request failed",
+            extra={
+                "event_fields": {
+                    "event": "chat_failed",
+                    "stage": stage,
+                    "storage": storage_name,
+                    "error_type": type(exc).__name__,
+                    "upstream_status": upstream_status,
+                    "upstream_code": upstream_code,
+                }
+            },
         )
         raise HTTPException(status_code=500, detail="Chat request failed") from exc
 
