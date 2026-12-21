@@ -1,0 +1,13 @@
+**
+!.dockerignore
+!Dockerfile
+!server.py
+!context.py
+!resources.py
+!requirements.txt
+!data/
+data/**
+!data/facts.json
+!data/summary.txt
+!data/style.txt
+!data/linkedin.pdf

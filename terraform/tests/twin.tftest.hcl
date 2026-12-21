@@ -1,4 +1,5 @@
 mock_provider "google" {}
+mock_provider "docker" {}
 
 variables {
   project_id = "example-twin"
@@ -10,6 +11,8 @@ run "source_deployment" {
   assert {
     condition = (
       length(module.cloud_run) == 0 &&
+      length(docker_image.backend) == 0 &&
+      length(docker_registry_image.backend) == 0 &&
       length(google_project_iam_member.deployer) == 0 &&
       length(google_service_account_iam_member.deployer) == 0
     )
@@ -43,11 +46,42 @@ run "image_deployment" {
   assert {
     condition = (
       length(module.cloud_run) == 1 &&
+      length(docker_registry_image.backend) == 0 &&
+      local.backend_image == var.backend_image &&
       output.deployment_environment.MEMORY_BUCKET == "example-history" &&
       length(google_project_iam_member.deployer) == 2 &&
       length(google_service_account_iam_member.deployer) == 2
     )
     error_message = "Explicit inputs must enable the service, bucket override and deployer bindings."
+  }
+}
+
+run "local_image_build" {
+  command = plan
+
+  variables {
+    build_backend_image = true
+    backend_image       = "us-central1-docker.pkg.dev/example-twin/cloud-run-source-deploy/twin-api:previous"
+  }
+
+  override_resource {
+    target          = docker_registry_image.backend[0]
+    override_during = plan
+    values = {
+      sha256_digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    }
+  }
+
+  assert {
+    condition = (
+      length(module.cloud_run) == 1 &&
+      docker_image.backend[0].name == "${output.repository_url}/twin-api:src-${local.backend_source_hash}" &&
+      one(docker_image.backend[0].build).platform == "linux/amd64" &&
+      docker_registry_image.backend[0].name == docker_image.backend[0].name &&
+      docker_registry_image.backend[0].keep_remotely &&
+      local.backend_image == "${output.repository_url}/twin-api@${docker_registry_image.backend[0].sha256_digest}"
+    )
+    error_message = "Local build mode must push the source-tagged AMD64 image and use its digest for the existing service."
   }
 }
 

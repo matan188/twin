@@ -61,11 +61,11 @@ resource "google_service_account_iam_member" "deployer" {
 # Only one tool should manage the service and its revisions.
 module "cloud_run" {
   source = "./modules/cloud_run"
-  count  = var.backend_image == null ? 0 : 1
+  count  = var.build_backend_image || var.backend_image != null ? 1 : 0
 
   project_id      = var.project_id
   region          = var.region
-  image           = var.backend_image
+  image           = local.backend_image
   runtime_account = module.runtime.account_email
   memory_bucket   = module.runtime.memory_bucket
   secret_id       = module.runtime.secret_id

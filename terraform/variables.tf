@@ -34,7 +34,7 @@ variable "deployer_member" {
 }
 
 variable "backend_image" {
-  description = "Trusted backend image URI. Leave unset when backend/deploy.py manages Cloud Run."
+  description = "Trusted published backend image URI used when build_backend_image is false. Leave unset when backend/deploy.py manages Cloud Run."
   type        = string
   default     = null
 
@@ -42,4 +42,11 @@ variable "backend_image" {
     condition     = var.backend_image == null || can(regex("^[^ /]+/[^ ]+$", var.backend_image))
     error_message = "Supply a full container image URI."
   }
+}
+
+variable "build_backend_image" {
+  description = "Build and push the current backend with local Docker and deploy the resulting image with Terraform."
+  type        = bool
+  default     = false
+  nullable    = false
 }
